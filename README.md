@@ -1,5 +1,8 @@
 # MusicSync
 
+See [`INSTALLATION.md`](INSTALLATION.md) for complete standalone, Docker/Podman, and TrueNAS
+custom-app installation instructions.
+
 MusicSync is a self-hosted .NET backend for discovering, importing, and organizing music. It brings together metadata services, audio acquisition, transcoding, tagging, and library management for personal media servers such as Navidrome and Jellyfin.
 
 > **Project status:** MusicSync is an active work in progress. Some planned API, playlist, analytics, and UI features are still being developed.

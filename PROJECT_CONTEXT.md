@@ -266,10 +266,10 @@ Endpoints/queries over the local DB: top artists by tracks owned, downloads per 
 | Reference (FreeListen) | MusicSync direction and current status |
 |---|---|
 | Takes first `ytsearch1` result | Searches up to 10 yt-dlp candidates, scores them, stores the ranked list, and lets the user approve any of them. |
-| In-memory queue and activity log | SQLite-backed FIFO jobs, list/detail/approve/cancel/retry endpoints, and automatic retry/backoff are implemented; SSE is not. |
-| MusicBrainz called from browser | Server-side metadata clients exist; verify global rate limiting, caching, and resilience before treating them as complete. |
-| UI polls for activity | No UI or SSE yet; both remain planned. |
-| Spotify playlist support | Playlist parsing/API foundation exists; bulk playlist-to-job import is not implemented. |
+| In-memory queue and activity log | SQLite-backed FIFO jobs, persisted SSE events, replay with `Last-Event-ID`, list/detail/approve/cancel/retry endpoints, and automatic retry/backoff are implemented. |
+| MusicBrainz called from browser | Server-side metadata clients, rate limiting, retries, stable in-memory caching, and provider error handling are implemented; persistent caching remains future work. |
+| UI polls for activity | The UI uses authenticated SSE with reconnect behavior and persisted event replay. |
+| Spotify playlist support | Public-page parsing, persisted preview, candidate review, and idempotent playlist enqueue are implemented. |
 | Tagging pipeline | ffmpeg transcodes to MP3, then TagLibSharp writes title, artists, album, year, track/disc numbers, ISRC, MBIDs, and an optional embedded front cover fetched from the Cover Art Archive. |
 | Library and duplicate detection | Completed files and accepted imports are stored with `LibraryFile` rows. Duplicate-safe admission is implemented: active-job MBID conflicts return `409`, stored recordings are marked `AlreadyInLibrary`, physical target conflicts are marked `AlreadyExists`, and import acceptance rejects the same recording or the same SHA-256. Cover art can be backfilled, and general listing/detail/deletion are implemented. |
 | Multi-artist metadata | Artist credits are stored in order in `TrackArtists`. The first artist names the folder and every artist is written to the artist tag. Album layout and per-artist bulk preview/enqueue are implemented. |
@@ -321,7 +321,7 @@ Implementation status: under `/api/downloads`, create (with optional `provider`)
 - **No shell injection:** never build command lines by string concatenation. Use `ProcessStartInfo.ArgumentList`. Never pass user input as a flag (use `--` before positional args; validate URLs/IDs).
 - **Secrets:** `.env.example` documents deployment variables and `.env` is ignored by Git, but dotenv values are plaintext and are not an encrypted secret store. Environment variables take precedence. The Settings API/UI stores ListenBrainz and generated application secrets encrypted with ASP.NET Data Protection; GET responses expose only configured flags and never plaintext.
 - **Auth:** passwords hashed with Argon2id or ASP.NET `PasswordHasher`. Cookie auth with `HttpOnly`, `Secure`, `SameSite=Strict`. Until setup is complete, all routes except health and setup return 403. Implemented: ASP.NET `PasswordHasher` (PBKDF2, salted); session cookie `HttpOnly` and `SameSite=Strict`, with `Secure` controlled by `Auth__SecureCookies` (default off so plain HTTP works); cookie-protection keys persisted under `Config__Dir`; first-run 403 gate; five-per-five-minutes login/setup rate limit per client IP; security-stamp session revocation through `POST /api/auth/logout-all`; encrypted write-only settings storage.
-- **Inbound hardening:** authentication rate limiting and a 1 MiB request body limit are implemented; strict CORS remains disabled by default. HTTPS redirection, HSTS, and broader request-specific size limits remain future work. The owner accepted plain HTTP for the current private deployment; HTTPS remains selectable through `Auth__SecureCookies` and the hosting configuration.
+- **Inbound hardening:** authentication rate limiting, a 1 MiB request body limit, centralized endpoint-specific limits, and strict CORS disabled by default are implemented. HTTPS redirection, HSTS, and broader final review remain future work. The owner accepted plain HTTP for the current private deployment; HTTPS remains selectable through `Auth__SecureCookies` and the hosting configuration.
 - **Outbound hardening:** allowlist hosts for cover-art fetching (e.g. `coverartarchive.org`, `archive.org`). Reject others (SSRF protection).
 - **Docker:** run as non-root, mount only the library and config volumes.
 
@@ -371,16 +371,16 @@ Progress below reflects the current repository implementation. A passing test/bu
 3. **M3 Pipeline:** track/job persistence, SQLite-backed FIFO worker polling, startup recovery, three acquisition providers (`deterministic`, `local`, `yt-dlp`), best-of-10 scoring, job list/detail/approve/cancel/retry endpoints, queue position, `NeedsReview` parking, approved jobs continuing through download, ffmpeg MP3 transcode, TagLibSharp tags with an optional embedded Cover Art Archive front cover, singles and album-safe library paths, cooperative active-job cancellation, a library-root containment check, duplicate-safe admission by recording MBID, SHA-256 and target path, `LibraryFile` persistence, normalized artist credits, automatic retries with backoff for transient failures, recovery of interrupted downloads on restart, and front-cover embedding/backfill for imported files. 🚧 In progress - remaining operational hardening.
 4. **M4 Matching:** core scorer, artist matching, target-aware penalties, exact-title cap, best-of-10 selection, stored candidate lists, user selection among candidates at approval, `NeedsReview`, and consumption of approved jobs are implemented. ✅ Implemented for the single-track pipeline; channel-name matching remains future work.
 5. **M5 Playlists and top-N:** Public Spotify playlist parsing, persisted preview/matching, selected enqueue, MusicBrainz album preview/enqueue, and ListenBrainz artist top-recording preview/enqueue are present. 🚧 In progress - live validation against Spotify page variations remains.
-6. **M6 Realtime and library:** ✅ Implemented - `LibraryFile` rows record downloaded and imported files, duplicate admission by recording MBID, SHA-256, and target path is implemented, general listing/detail/delete endpoints are available, and persisted authenticated SSE job events support replay with `Last-Event-ID`. UI integration and event retention maintenance remain.
+6. **M6 Realtime and library:** ✅ Implemented - `LibraryFile` rows record downloaded and imported files, duplicate admission by recording MBID, SHA-256, and target path is implemented, general listing/detail/delete endpoints are available, persisted authenticated SSE job events support replay with `Last-Event-ID`, event retention is maintained at worker startup, and album grouping/rating/metadata views are available.
 7. **M7 Analytics and packaging:** 🚧 In progress - Dockerfile, TrueNAS compose reference, GHCR workflow, non-root UID/GID `568:568`, amd64 image, and pinned yt-dlp `2026.10.26` are implemented. First GHCR publication and NAS deployment remain to be verified.
-8. **M8 UI:** 🚧 In progress - dependency-free static frontend with Search, Activity, Library, Playlists, Analytics, Settings, authentication, responsive layout, and system/light/dark theme toggle. The next UI slice is the album library view with ratings and genre metadata.
+8. **M8 UI:** 🚧 In progress - dependency-free static frontend with Search, Activity, album-focused Library, Playlists, Analytics, Settings, authentication, responsive layout, six palette/font themes, and independent light/dark mode. Remaining work is final accessibility/mobile polish and API edge-state cleanup.
 
 ### Recommended implementation order
 
 1. Complete one single-track pipeline end to end using only an acquisition source the user is authorized to access: scorer correctness, approved-candidate behavior, acquisition, MP3 conversion, tagging, safe library path, duplicate detection, and persisted `LibraryFile`. This vertical slice is implemented, including duplicate-safe admission.
 2. Verify job lifecycle and failure recovery for that vertical slice with integration tests; do not mark a job `Done` until the file and database record are successfully committed.
 3. Add bulk enqueue/import workflows beyond public Spotify playlists, starting with album and artist top-N flows.
-4. Add SSE/activity and library list/delete endpoints, followed by the minimal UI that exposes Search, Activity, Library, Analytics, and Settings.
+4. Add SSE/activity and library list/delete endpoints, followed by the minimal UI that exposes Search, Activity, Library, Analytics, and Settings. ✅ Implemented.
 5. Prioritize security, configuration, and deployment packaging needed for the chosen target; defer secondary features until the core workflow is dependable.
 
 ### Completed slice: duplicate-safe library admission (M3/M6)
@@ -419,7 +419,7 @@ Deployment remains intentionally deferred until all application milestones, UI, 
 - ListenBrainz retries transient HTTP failures with bounded backoff and `Retry-After`; exhausted provider failures use `MetadataUnavailableException` and the API's 503 response path.
 - Authentication setup/login are rate-limited to five requests per five-minute window per client IP. `POST /api/auth/logout-all` rotates the account security stamp and invalidates existing cookies.
 - API request bodies are limited to 1 MiB, baseline security headers are emitted, and library path resolution rejects existing symlink/reparse-point traversal.
-- Remaining security work: endpoint-specific request limits, HTTPS/HSTS validation, and broader inbound hardening.
+- Remaining security work: HTTPS/HSTS validation and final broader inbound review.
 
 Endpoint-specific request limits are implemented through the centralized `RequestLimits` options
 model, with hard safety ceilings. Search, Spotify/YouTube previews, playlist enqueue, metadata
@@ -434,7 +434,7 @@ The application staging directory defaults to `/music/.musicsync-staging` in the
 final `File.Move` stays on the same filesystem as the library. Library scans explicitly skip
 that directory.
 
-Remaining after this slice: targeted security follow-ups, UI API polish, and final deployment verification.
+Remaining after this slice: HTTPS/HSTS validation, final UI accessibility/mobile polish, and final deployment verification.
 
 ### Completed slice: ratings baseline and album score aggregation (M6/M8)
 
@@ -451,32 +451,10 @@ Implemented the SQLite-backed rating baseline while adapting the existing lightw
 - `TrackInfo`/`Track` carry optional `MusicBrainzRating`, parsed from MusicBrainz rating payloads
   when the provider supplies it. Missing scores remain `NULL` and the UI displays `—`.
 
-Remaining UI work is to replace the current file-first Library view with the album grid/list and
-album rating modal. Keep the existing lightweight architecture and visual language:
-
-- Adapt the existing lightweight UI toward the `mi_biblioteca_v3.html` visual language while keeping
-the no-framework/no-build/resource-conscious architecture:
-
-- Add an album-oriented library API that groups `LibraryFile`/`Track` rows by release-group MBID,
-  with a stable normalized artist+album fallback key when no MBID exists.
-- Expose album title, primary/all artists, year, release-group MBID, track count, owned count,
-  completeness, total size, cover availability, rating, notes, and genre.
-- Add an SQLite `Ratings` entity and EF migration with `TargetType`, `TargetKey`, `RatingValue`
-  (`0` to `5`), optional notes, and created/updated timestamps. Enforce one rating per target with
-  a unique `(TargetType, TargetKey)` index. The model supports `album` and `track`, while the first
-  UI focuses on album ratings.
-- Use target keys `album:{release-group-mbid}` and `track:{recording-mbid}`. Albums without a
-  release-group MBID use a deterministic hash of normalized primary artist and album title.
-- Add authenticated rating endpoints: `GET`, `PUT`, and `DELETE /api/ratings/{targetType}/{targetKey}`.
-  Ratings of `0` or DELETE clear the rating; notes are bounded and never stored in localStorage.
-- Add `GET /api/library/albums` and `/api/library/albums/{key}` with pagination, search, and sorting
-  by title, artist, year, rating, and completeness.
-- Extend `TrackInfo`, `Track`, search results, library details, album views, and MusicBrainz parsing
-  with optional normalized genre data. Preserve multiple genres as `; `-joined text when available.
-  If MusicBrainz has no genre, the API/UI displays `—` and does not invent a value.
-- Replace the current file-first library view with the adapted album grid/list, tag/filter toolbar,
-  CSS star display, album detail modal, rating editor, notes, track list, and completeness progress.
-- Extend analytics with rated/unrated album counts, average album rating, and top-rated albums.
+The album-focused Library UI, album detail view, star controls, personal track ratings, album
+average scores, and genre display are implemented. The current UI keeps ratings in SQLite through
+`/api/ratings`, never in localStorage. Remaining UI work is limited to final pagination,
+accessibility, mobile, and API error-state polish.
 
 Constraints:
 - No external fonts, icon libraries, frontend frameworks, or build step.

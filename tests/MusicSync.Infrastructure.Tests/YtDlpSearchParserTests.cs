@@ -54,6 +54,10 @@ public class YtDlpSearchParserTests
     [Theory]
     [InlineData("https://www.youtube.com/watch?v=Fozjmwn3htg", true)]
     [InlineData("https://www.youtube.com/watch?v=Fozjmwn3htg&list=PL1", false)]
+    [InlineData("https://youtu.be/Fozjmwn3htg", true)]
+    [InlineData("https://m.youtube.com/watch?v=Fozjmwn3htg", true)]
+    [InlineData("https://youtube.com/watch?v=Fozjmwn3htg&t=12", true)]
+    [InlineData("https://www.youtube.com/shorts/Fozjmwn3htg", false)]
     [InlineData("https://evil.example.com/watch?v=Fozjmwn3htg", false)]
     [InlineData("--exec=rm -rf /", false)]
     public void IsWatchUrl_AcceptsOnlyCanonicalYouTubeWatchUrls(string url, bool expected)

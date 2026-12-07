@@ -12,9 +12,6 @@ public sealed record YtDlpVideo(string VideoId, string Title, int? DurationMs);
 public static class YtDlpSearchParser
 {
     private static readonly Regex VideoIdPattern = new("^[A-Za-z0-9_-]{11}$", RegexOptions.CultureInvariant);
-    private static readonly Regex WatchUrlPattern = new(
-        "^https://www\\.youtube\\.com/watch\\?v=([A-Za-z0-9_-]{11})$",
-        RegexOptions.CultureInvariant);
 
     public static IReadOnlyList<YtDlpVideo> Parse(string jsonLines, int max)
     {
@@ -62,7 +59,7 @@ public static class YtDlpSearchParser
         return $"https://www.youtube.com/watch?v={videoId}";
     }
 
-    public static bool IsWatchUrl(string url) => WatchUrlPattern.IsMatch(url);
+    public static bool IsWatchUrl(string url) => YouTubeIds.TryGetVideoId(url, out _);
 
     public static YouTubeVideoMetadata ParseMetadata(string json, string fallbackUrl)
     {

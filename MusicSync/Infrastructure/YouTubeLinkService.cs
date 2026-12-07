@@ -34,6 +34,12 @@ public sealed class YouTubeLinkService
             .Select(item => new YouTubeCandidateDto(item.Track.RecordingMbid, item.Track.Title, GetArtistName(item.Track), item.Track.AlbumTitle,
                 item.Track.ReleaseGroupMbid, item.Track.DurationMs, item.Score.Score, item.Score.Reason, item.Score.AutoAccept || item.Score.NeedsReview))
             .ToList();
+        if (ranked.Count == 0)
+        {
+            ranked.Add(new YouTubeCandidateDto(
+                YouTubeIds.RecordingIdFor(video.VideoId), parsed.Title, artist, null, null,
+                video.DurationMs ?? 0, 0, "YouTube metadata only; no MusicBrainz match", false, true));
+        }
         return new YouTubePreview(video.VideoId, video.Url, video.RawTitle, parsed.Title, artist, video.Uploader, video.DurationMs, ranked);
     }
 
@@ -47,6 +53,11 @@ public sealed class YouTubeLinkService
             RecordingMbid = candidate.RecordingMbid, Title = candidate.Title, ArtistName = candidate.ArtistName,
             AlbumTitle = candidate.AlbumTitle, ReleaseGroupMbid = candidate.ReleaseGroupMbid, DurationMs = candidate.DurationMs
         }, ct);
+        if (candidate.YouTubeOnly)
+        {
+            track.SourceUrl = preview.SourceUrl;
+            await _db.SaveChangesAsync(ct);
+        }
         if (await _db.DownloadJobs.AnyAsync(job => job.TrackId == track.Id && DownloadJobStatus.Active.Contains(job.Status), ct))
             throw new InvalidOperationException("Esta grabación ya tiene un trabajo activo.");
         var job = new DownloadJob { TrackId = track.Id, Status = DownloadJobStatus.Approved, ProviderName = "yt-dlp", SourceUrl = preview.SourceUrl, MatchScore = (float)candidate.Score };
@@ -60,5 +71,5 @@ public sealed class YouTubeLinkService
 }
 
 public sealed record YouTubePreview(string VideoId, string SourceUrl, string RawTitle, string Title, string ArtistName, string? Uploader, int? DurationMs, IReadOnlyList<YouTubeCandidateDto> Candidates);
-public sealed record YouTubeCandidateDto(Guid RecordingMbid, string Title, string ArtistName, string? AlbumTitle, Guid? ReleaseGroupMbid, int DurationMs, double Score, string Reason, bool Confident);
+public sealed record YouTubeCandidateDto(Guid RecordingMbid, string Title, string ArtistName, string? AlbumTitle, Guid? ReleaseGroupMbid, int DurationMs, double Score, string Reason, bool Confident, bool YouTubeOnly = false);
 public sealed record YouTubeEnqueueResult(int JobId, string JobStatus);

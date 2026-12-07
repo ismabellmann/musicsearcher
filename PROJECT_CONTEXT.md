@@ -421,6 +421,11 @@ Deployment remains intentionally deferred until all application milestones, UI, 
 - API request bodies are limited to 1 MiB, baseline security headers are emitted, and library path resolution rejects existing symlink/reparse-point traversal.
 - Remaining security work: endpoint-specific request limits, HTTPS/HSTS validation, and broader inbound hardening.
 
+Endpoint-specific request limits are implemented through the centralized `RequestLimits` options
+model, with hard safety ceilings. Search, Spotify/YouTube previews, playlist enqueue, metadata
+refresh, ratings, settings tokens, and pagination reject oversized or malformed input before
+external providers are called.
+
 The application staging directory defaults to `/music/.musicsync-staging` in the image so the
 final `File.Move` stays on the same filesystem as the library. Library scans explicitly skip
 that directory.

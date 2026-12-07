@@ -74,6 +74,8 @@ var musicBrainzOptions = builder.Configuration.GetSection("MusicBrainz").Get<Mus
 var matchingOptions = builder.Configuration.GetSection("Matching").Get<MatchingOptions>() ?? new MatchingOptions();
 var workerOptions = builder.Configuration.GetSection("Worker").Get<WorkerOptions>() ?? new WorkerOptions();
 var playlistOptions = builder.Configuration.GetSection("Playlist").Get<PlaylistOptions>() ?? new PlaylistOptions();
+var requestLimits = builder.Configuration.GetSection("RequestLimits").Get<RequestLimits>() ?? new RequestLimits();
+requestLimits.Clamp();
 
 var authOptions = builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions();
 var coverArtOptions = builder.Configuration.GetSection("CoverArt").Get<CoverArtOptions>() ?? new CoverArtOptions();
@@ -93,6 +95,7 @@ builder.Services.AddSingleton<ICoverArtProvider>(serviceProvider => new CoverArt
 builder.Services.AddSingleton(matchingOptions);
 builder.Services.AddSingleton(workerOptions);
 builder.Services.AddSingleton(playlistOptions);
+builder.Services.AddSingleton(requestLimits);
 builder.Services.AddSingleton<IMatchScorer>(_ => new TrackScorer(
     matchingOptions.AutoAcceptThreshold,
     matchingOptions.ReviewThreshold,

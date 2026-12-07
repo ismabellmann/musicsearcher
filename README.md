@@ -495,6 +495,10 @@ The Library view includes a **Refresh metadata** action that updates MusicBrainz
 score data without changing audio files or personal ratings. File hashes remain internal for
 duplicate detection and are not exposed in user-facing library details.
 
+Endpoint safety limits are configurable through `RequestLimits__*` environment variables;
+the application clamps them to hard maximums. They bound search text, external URLs, playlist
+selections, metadata refresh batches, notes, tokens, and pagination.
+
 ## Development
 
 The commands below should be run from the repository root. On immutable systems such as Bazzite, a development container or Distrobox is a convenient way to provide the required .NET runtime and SDK.

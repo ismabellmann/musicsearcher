@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using MusicSync.Api.Models;
+using MusicSync.Core;
 using MusicSync.Infrastructure;
 
 namespace MusicSync.Api.Controllers;
@@ -9,8 +10,9 @@ namespace MusicSync.Api.Controllers;
 public sealed class SettingsController : ControllerBase
 {
     private readonly ProtectedSettingsService _settings;
+    private readonly RequestLimits _limits;
 
-    public SettingsController(ProtectedSettingsService settings) => _settings = settings;
+    public SettingsController(ProtectedSettingsService settings, RequestLimits? limits = null) { _settings = settings; _limits = limits ?? new RequestLimits(); }
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<SettingsView>>> Get(CancellationToken ct)
@@ -24,6 +26,8 @@ public sealed class SettingsController : ControllerBase
     [HttpPut]
     public async Task<ActionResult<ApiResponse<SettingsView>>> Update(UpdateSettingsRequest request, CancellationToken ct)
     {
+        if (request.ListenBrainzToken?.Length > _limits.MaxTokenLength)
+            return BadRequest(ApiResponse<SettingsView>.Failure(400, "El token supera el límite permitido."));
         if (request.ListenBrainzToken is not null)
             await _settings.SetSecretAsync("ListenBrainzToken", request.ListenBrainzToken, ct);
         return await Get(ct);

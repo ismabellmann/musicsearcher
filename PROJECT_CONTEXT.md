@@ -426,6 +426,10 @@ model, with hard safety ceilings. Search, Spotify/YouTube previews, playlist enq
 refresh, ratings, settings tokens, and pagination reject oversized or malformed input before
 external providers are called.
 
+Worker maintenance is implemented at startup: persisted SSE events older than
+`Worker__EventRetentionDays` are removed, and stale staging files older than
+`Worker__StagingCleanupHours` are cleaned while active-job staging files are preserved.
+
 The application staging directory defaults to `/music/.musicsync-staging` in the image so the
 final `File.Move` stays on the same filesystem as the library. Library scans explicitly skip
 that directory.

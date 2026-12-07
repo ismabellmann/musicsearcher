@@ -31,6 +31,7 @@ public sealed class Worker : BackgroundService
     private readonly RetryPolicy _retryPolicy;
     private readonly IJobEventPublisher? _events;
     private readonly JobCancellationRegistry? _cancellations;
+    private readonly WorkerOptions _workerOptions;
 
     public Worker(
         IServiceScopeFactory scopeFactory,
@@ -47,6 +48,7 @@ public sealed class Worker : BackgroundService
         JobCancellationRegistry? cancellations = null)
     {
         var options = workerOptions ?? new WorkerOptions();
+        _workerOptions = options;
         _retryPolicy = new RetryPolicy(options.MaxAutomaticRetries, TimeSpan.FromSeconds(options.RetryBaseDelaySeconds));
 
         _scopeFactory = scopeFactory;
@@ -66,6 +68,7 @@ public sealed class Worker : BackgroundService
     {
         _logger.LogInformation("Download worker started.");
         await RecoverInterruptedJobsAsync(stoppingToken);
+        await RunMaintenanceAsync(stoppingToken);
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -108,6 +111,15 @@ public sealed class Worker : BackgroundService
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(job => job.Status, DownloadJobStatus.ReadyForTagging),
                 ct);
+    }
+
+    private async Task RunMaintenanceAsync(CancellationToken ct)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<MusicSyncDbContext>();
+        var summary = await WorkerMaintenanceService.CleanupAsync(db, _library.StagingDirectory, _workerOptions, ct);
+        if (summary.RemovedEvents > 0 || summary.RemovedStagingFiles > 0)
+            _logger.LogInformation("Worker maintenance removed {Events} events and {Files} stale staging files.", summary.RemovedEvents, summary.RemovedStagingFiles);
     }
 
     private async Task<bool> ProcessNextJobAsync(CancellationToken ct)

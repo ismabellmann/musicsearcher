@@ -76,6 +76,12 @@ public sealed class WorkerOptions
 
     /// <summary>Base backoff in seconds; retry n waits base x 2^(n-1), capped at 10 minutes.</summary>
     public int RetryBaseDelaySeconds { get; set; } = 30;
+
+    /// <summary>How many days persisted SSE events are retained.</summary>
+    public int EventRetentionDays { get; set; } = 30;
+
+    /// <summary>Age threshold for removing stale staging files on worker startup.</summary>
+    public int StagingCleanupHours { get; set; } = 24;
 }
 
 public sealed class AuthOptions

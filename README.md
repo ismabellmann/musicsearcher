@@ -499,6 +499,10 @@ Endpoint safety limits are configurable through `RequestLimits__*` environment v
 the application clamps them to hard maximums. They bound search text, external URLs, playlist
 selections, metadata refresh batches, notes, tokens, and pagination.
 
+The worker retains persisted activity events for `Worker__EventRetentionDays` (default 30)
+and removes staging files older than `Worker__StagingCleanupHours` (default 24) during startup.
+Files belonging to active jobs are preserved.
+
 ## Development
 
 The commands below should be run from the repository root. On immutable systems such as Bazzite, a development container or Distrobox is a convenient way to provide the required .NET runtime and SDK.

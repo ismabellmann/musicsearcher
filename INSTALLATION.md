@@ -130,6 +130,23 @@ docker compose down
 
 `down` does not delete the mounted config or music directories.
 
+## HTTPS and HSTS
+
+Plain HTTP is supported for local/private testing. For direct HTTPS, provide a certificate to
+Kestrel and use an HTTPS URL:
+
+```bash
+ASPNETCORE_URLS=https://+:8443
+ASPNETCORE_Kestrel__Certificates__Default__Path=/config/certificate.pfx
+ASPNETCORE_Kestrel__Certificates__Default__Password='certificate-password'
+Auth__SecureCookies=true
+```
+
+In Production, MusicSync redirects HTTP to HTTPS when an `https://` URL is configured and emits
+HSTS. HSTS is not emitted by Development mode. If TrueNAS or a reverse proxy terminates TLS,
+keep the container on HTTP and configure HTTPS/cookies at the proxy boundary according to its
+deployment model.
+
 ## TrueNAS custom app
 
 Published image:

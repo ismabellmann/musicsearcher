@@ -321,7 +321,7 @@ Implementation status: under `/api/downloads`, create (with optional `provider`)
 - **No shell injection:** never build command lines by string concatenation. Use `ProcessStartInfo.ArgumentList`. Never pass user input as a flag (use `--` before positional args; validate URLs/IDs).
 - **Secrets:** `.env.example` documents deployment variables and `.env` is ignored by Git, but dotenv values are plaintext and are not an encrypted secret store. Environment variables take precedence. The Settings API/UI stores ListenBrainz and generated application secrets encrypted with ASP.NET Data Protection; GET responses expose only configured flags and never plaintext.
 - **Auth:** passwords hashed with Argon2id or ASP.NET `PasswordHasher`. Cookie auth with `HttpOnly`, `Secure`, `SameSite=Strict`. Until setup is complete, all routes except health and setup return 403. Implemented: ASP.NET `PasswordHasher` (PBKDF2, salted); session cookie `HttpOnly` and `SameSite=Strict`, with `Secure` controlled by `Auth__SecureCookies` (default off so plain HTTP works); cookie-protection keys persisted under `Config__Dir`; first-run 403 gate; five-per-five-minutes login/setup rate limit per client IP; security-stamp session revocation through `POST /api/auth/logout-all`; encrypted write-only settings storage.
-- **Inbound hardening:** authentication rate limiting, a 1 MiB request body limit, centralized endpoint-specific limits, and strict CORS disabled by default are implemented. HTTPS redirection, HSTS, and broader final review remain future work. The owner accepted plain HTTP for the current private deployment; HTTPS remains selectable through `Auth__SecureCookies` and the hosting configuration.
+- **Inbound hardening:** authentication rate limiting, a 1 MiB request body limit, centralized endpoint-specific limits, and strict CORS disabled by default are implemented. When an `https://` URL is configured, Production redirects HTTP to HTTPS and emits HSTS; direct HTTPS requires `Auth__SecureCookies=true`. Final certificate/proxy verification remains operational work. The owner accepted plain HTTP for the current private deployment.
 - **Outbound hardening:** allowlist hosts for cover-art fetching (e.g. `coverartarchive.org`, `archive.org`). Reject others (SSRF protection).
 - **Docker:** run as non-root, mount only the library and config volumes.
 
@@ -434,7 +434,7 @@ The application staging directory defaults to `/music/.musicsync-staging` in the
 final `File.Move` stays on the same filesystem as the library. Library scans explicitly skip
 that directory.
 
-Remaining after this slice: HTTPS/HSTS validation, final UI accessibility/mobile polish, and final deployment verification.
+Remaining after this slice: final UI accessibility/mobile polish, certificate/proxy verification, and final deployment verification.
 
 ### Completed slice: ratings baseline and album score aggregation (M6/M8)
 

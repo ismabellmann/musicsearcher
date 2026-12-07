@@ -211,7 +211,9 @@ Auth__SecureCookies=true
 ```
 
 Or let TrueNAS or a reverse proxy terminate TLS and keep the container on HTTP.
-The HTTPS settings above have not been tested end to end yet.
+When MusicSync is configured with an `https://` URL, it redirects HTTP requests to HTTPS and
+emits HSTS in Production. Plain HTTP does not redirect when only an `http://` URL is configured.
+For direct HTTPS, set `Auth__SecureCookies=true`.
 
 ### Build and run locally with Docker or Podman
 

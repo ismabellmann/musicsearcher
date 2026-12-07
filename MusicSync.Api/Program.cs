@@ -18,9 +18,24 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var configuredUrls = builder.Configuration["ASPNETCORE_URLS"] ?? "http://localhost:5000";
+var httpsConfigured = configuredUrls
+    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Any(url => url.StartsWith("https://", StringComparison.OrdinalIgnoreCase));
+var httpsPort = configuredUrls
+    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Select(url => Uri.TryCreate(url, UriKind.Absolute, out var parsed) ? parsed : null)
+    .Where(uri => uri is not null && uri.Scheme == Uri.UriSchemeHttps)
+    .Select(uri => uri!.Port)
+    .FirstOrDefault(8443);
+
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 1_048_576);
 
 builder.WebHost.UseUrls(builder.Configuration["ASPNETCORE_URLS"] ?? "http://localhost:5000");
+builder.Services.AddHttpsRedirection(options =>
+{
+    options.HttpsPort = httpsPort;
+});
 
 // Development keeps its SQLite database and data-protection keys in a repository-root
 // config folder. Production deployments must pass persistent paths explicitly, usually
@@ -271,6 +286,10 @@ app.Use(async (context, next) =>
 
 app.UseRouting();
 app.UseRateLimiter();
+if (httpsConfigured)
+    app.UseHttpsRedirection();
+if (!app.Environment.IsDevelopment())
+    app.UseHsts();
 app.UseAuthentication();
 app.UseAuthorization();
 

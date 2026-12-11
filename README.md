@@ -97,8 +97,11 @@ tests/
 | Search and playlist API integration | ✅ Implemented |
 | Playlist, album, artist, and YouTube workflows | ✅ Implemented |
 | Realtime progress and library endpoints | ✅ Implemented (SSE, album view, ratings, metadata refresh) |
+| Local authentication | ✅ Implemented (first-run setup, cookie sessions, password change, sign-out-all) |
 | Analytics and container packaging | 🚧 In progress (final GHCR/TrueNAS verification pending) |
 | Web UI | 🚧 In progress (dependency-free UI; localization, accessibility/mobile polish pending) |
+| UI localization and interface preferences | 🚧 Planned (English default, Spanish selectable, auth-screen correctness) |
+| External OAuth / OIDC sign-in (Google) | ⏳ Future / deferred (§14.2; after deployment verification) |
 
 ## Configuration
 

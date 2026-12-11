@@ -258,8 +258,10 @@ Use ListenBrainz `top-recordings-for-artist` (ranked by play count). Skip remast
 - `POST /api/library/covers` backfills covers for files imported before cover embedding existed. It targets `Imported` entries whose track has a `ReleaseGroupMbid`, embeds the front cover without touching text tags, and refreshes `LibraryFile.Sha256`/`SizeBytes`. An optional `{"importIds": [..]}` limits the batch. Missing covers are skipped; missing files and write errors are counted as failed and do not abort the run.
 - Stored paths can be changed manually. The new path must stay inside the library root and point to an existing file.
 
-### 8.8 Analytics (start small)
-Endpoints/queries over the local DB: top artists by tracks owned, downloads per day, success/failure rate by provider, average match score, album completeness (owned tracks vs MusicBrainz tracklist), orphan or untagged files.
+### 8.8 Analytics (implemented baseline)
+Implemented read-only queries over the local DB include top artists, library size/origins,
+success/failure counts, average match score, review count, missing metadata, and album
+completeness. Rating-specific analytics remain a possible follow-up.
 
 ## 9. Improvements over the reference project
 
@@ -274,7 +276,9 @@ Endpoints/queries over the local DB: top artists by tracks owned, downloads per 
 | Library and duplicate detection | Completed files and accepted imports are stored with `LibraryFile` rows. Duplicate-safe admission is implemented: active-job MBID conflicts return `409`, stored recordings are marked `AlreadyInLibrary`, physical target conflicts are marked `AlreadyExists`, and import acceptance rejects the same recording or the same SHA-256. Cover art can be backfilled, and general listing/detail/deletion are implemented. |
 | Multi-artist metadata | Artist credits are stored in order in `TrackArtists`. The first artist names the folder and every artist is written to the artist tag. Album layout and per-artist bulk preview/enqueue are implemented. |
 
-These are roadmap comparisons, not claims that the target behavior is already shipped. The near-term goal is a complete, safe single-track vertical slice before bulk workflows or UI work.
+These are roadmap comparisons, not claims that the target behavior is already shipped. The
+single-track pipeline, bulk workflows, library management, ratings, metadata refresh, and
+lightweight UI are implemented; the remaining goal is operational hardening and deployment.
 
 ## 10. HTTP API (sketch)
 
@@ -293,6 +297,9 @@ All routes under `/api`, JSON, HTTPS, authenticated except `/api/health` and fir
 | POST | `/library/imports/{id}/accept`, `/library/imports/{id}/reject` | Accept or discard an import match (§8.9) |
 | PUT | `/library/imports/{id}/path` | Correct an imported file's stored path (§8.9) |
 | POST | `/library/covers` | Backfill front covers for imported files (§8.9) |
+| POST | `/library/metadata/refresh` | Refresh MusicBrainz genre and score metadata without rewriting audio |
+| GET | `/library/albums` | List grouped albums with completeness, genres, and ratings |
+| GET | `/library/albums/{key}` | Inspect an album and its tracks |
 | GET | `/search?type=track\|album\|artist&q=&sort=` | MusicBrainz search |
 | GET | `/artists/{mbid}/top?count=` | Top recordings (ListenBrainz) |
 | POST | `/playlists/preview` | Resolve a public Spotify playlist and persist MusicBrainz candidates |
@@ -300,6 +307,7 @@ All routes under `/api`, JSON, HTTPS, authenticated except `/api/health` and fir
 | POST | `/playlists/{id}/enqueue` | Enqueue selected confirmed playlist items |
 | POST | `/youtube/preview` | Read a canonical YouTube watch URL and return parsed metadata plus MusicBrainz candidates |
 | POST | `/youtube/enqueue` | Queue a selected YouTube candidate through the yt-dlp provider |
+| GET/PUT/DELETE | `/ratings/{targetType}/{targetKey}` | Read, save, or clear a personal track/album rating |
 | POST | `/downloads` | Enqueue a single track |
 | GET | `/downloads` | List jobs (filter by status) |
 | GET | `/downloads/{id}` | Get a job and its current status |
@@ -465,8 +473,8 @@ Constraints:
   modifying audio files or personal ratings. User-facing library details do not expose SHA-256
   hashes; hashes remain internal for duplicate detection.
 
-Tests required: rating CRUD/validation, unique target updates, stable fallback keys, album grouping,
-completeness, genre parsing/fallback, API authorization, and UI/API smoke coverage.
+Tests cover rating CRUD/validation, unique target updates, album grouping, completeness, genre
+parsing/fallback, metadata refresh, API authorization, and UI/API smoke coverage.
 
 ## 15. Open questions (ask the owner before assuming)
 

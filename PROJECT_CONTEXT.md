@@ -528,6 +528,51 @@ parsing/fallback, metadata refresh, API authorization, and UI/API smoke coverage
 - `<html lang>` reflects the selected language and survives reload.
 - API `code -> message` mapping covers all success and failure codes actually returned.
 
+## 14.2 Future (deferred) slice: external OAuth / OIDC sign-in
+
+Add this **after** the final TrueNAS deployment is verified and stable. It is not required for the
+current single-user private deployment and stays out of the near-term implementation order.
+
+Goal: allow signing in with an external identity provider such as Google (or any OpenID Connect
+provider) while keeping the existing local username/password login as a fallback.
+
+Design constraints:
+
+- **Standard OIDC, not a provider-specific hack.** Use the authorization-code + PKCE flow with a
+  configurable authority, client ID, client secret, and callback path. Google is one preset;
+  generic OIDC providers should work through configuration.
+- **Secrets stay out of the repository.** Client ID/secret and authority come from `.env` /
+  environment variables (or the encrypted settings store), never from committed files or
+  `app.js`. Add the keys to `.env.example` with placeholders only.
+- **Single-user, invite-only linking.** An external identity may sign in only if it is linked to
+  the existing account or matches an allowlisted email/subject. Do **not** allow arbitrary Google
+  users to create accounts or reach the library. Account linking happens while already signed in
+  with the local password.
+- **Server-side flow.** The code exchange and token validation happen server-side; the browser
+  only receives the app's normal authenticated cookie. Validate issuer, audience, nonce, and
+  signature; never trust client-supplied claims. Keep `Auth__SecureCookies=true` under HTTPS.
+- **State and PKCE are mandatory.** Store state/nonce with a short TTL, bind them to the browser
+  session, and reject replays. Rate-limit the login/callback endpoints like the current auth
+  routes.
+- **Local login remains.** Do not remove username/password setup/login. OAuth is additive, and the
+  local account remains the recovery path if the provider is unreachable or misconfigured.
+- **Failure behavior.** Provider errors, unlinked identities, and disabled configuration return a
+  safe generic error; log diagnostics server-side without leaking tokens or email addresses into
+  API responses.
+- **No new frontend dependency.** The current dependency-free UI only needs a "Sign in with
+  Google" button plus a callback landing page; no framework or build step.
+
+Minimum tests before shipping:
+
+- State/nonce validation rejects mismatched or expired values.
+- Unlinked or non-allowlisted identity is denied.
+- Linked identity signs in and receives the normal app session.
+- Missing/invalid configuration disables OAuth without breaking local login.
+- Tokens, secrets, and raw provider claims never appear in API responses or logs.
+
+Add to `PROJECT_CONTEXT.md` decisions only when implementation is scheduled; for now this is a
+documented future option.
+
 ## 15. Open questions (ask the owner before assuming)
 
 - The host config folder `/mnt/tank/Servidores/musicsync` still has to be created on the NAS before the container can persist its database and keys.
@@ -537,6 +582,8 @@ parsing/fallback, metadata refresh, API authorization, and UI/API smoke coverage
   docs); Spanish remains selectable in Settings. Both languages share one localization layer.
 - **Planned default language (decided):** English is the fallback for a user who has not chosen a
   language; Spanish is fully supported and selectable.
+- **External OAuth/OIDC sign-in is a deferred future option** (§14.2), scheduled only after the
+  deployment is stable. It is additive to local login and must not allow unlinked accounts.
 
 Owner decisions already recorded:
 

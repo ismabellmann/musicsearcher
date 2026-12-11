@@ -532,9 +532,10 @@ parsing/fallback, metadata refresh, API authorization, and UI/API smoke coverage
 - The host config folder `/mnt/tank/Servidores/musicsync` still has to be created on the NAS before the container can persist its database and keys.
 - The first GHCR publication must be made public, or registry credentials must be configured in TrueNAS.
 - NAS deployment and upgrade persistence still require live verification.
-- Localization: which language is the default before a user chooses one — English (matches the
-  current UI markup, tests, and docs) or Spanish (matches the current API messages and the
-  owner's deployment)? The other language remains selectable in Settings.
+- Localization: the default UI language is **English** (matches the current markup, tests, and
+  docs); Spanish remains selectable in Settings. Both languages share one localization layer.
+- **Planned default language (decided):** English is the fallback for a user who has not chosen a
+  language; Spanish is fully supported and selectable.
 
 Owner decisions already recorded:
 

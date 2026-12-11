@@ -98,7 +98,7 @@ tests/
 | Playlist, album, artist, and YouTube workflows | ✅ Implemented |
 | Realtime progress and library endpoints | ✅ Implemented (SSE, album view, ratings, metadata refresh) |
 | Analytics and container packaging | 🚧 In progress (final GHCR/TrueNAS verification pending) |
-| Web UI | 🚧 In progress (dependency-free UI; final accessibility/mobile polish pending) |
+| Web UI | 🚧 In progress (dependency-free UI; localization, accessibility/mobile polish pending) |
 
 ## Configuration
 

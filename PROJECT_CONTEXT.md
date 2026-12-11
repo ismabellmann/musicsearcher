@@ -381,7 +381,7 @@ Progress below reflects the current repository implementation. A passing test/bu
 5. **M5 Playlists and top-N:** Public Spotify playlist parsing, persisted preview/matching, selected enqueue, MusicBrainz album preview/enqueue, and ListenBrainz artist top-recording preview/enqueue are present. 🚧 In progress - live validation against Spotify page variations remains.
 6. **M6 Realtime and library:** ✅ Implemented - `LibraryFile` rows record downloaded and imported files, duplicate admission by recording MBID, SHA-256, and target path is implemented, general listing/detail/delete endpoints are available, persisted authenticated SSE job events support replay with `Last-Event-ID`, event retention is maintained at worker startup, and album grouping/rating/metadata views are available.
 7. **M7 Analytics and packaging:** 🚧 In progress - Dockerfile, TrueNAS compose reference, GHCR workflow, non-root UID/GID `568:568`, amd64 image, and pinned yt-dlp `2026.10.26` are implemented. First GHCR publication and NAS deployment remain to be verified.
-8. **M8 UI:** 🚧 In progress - dependency-free static frontend with Search, Activity, album-focused Library, Playlists, Analytics, Settings, authentication, responsive layout, six palette/font themes, and independent light/dark mode. Remaining work is final accessibility/mobile polish and API edge-state cleanup.
+8. **M8 UI:** 🚧 In progress - dependency-free static frontend with Search, Activity, album-focused Library, Playlists, Analytics, Settings, authentication, responsive layout, six palette/font themes, and independent light/dark mode. Remaining work is the localization slice (English default, Spanish selectable, all user-facing text through one layer), auth-screen correctness (registration only when `setupComplete=false`, login otherwise), interface accessibility/configuration preferences, and final mobile/API edge-state cleanup.
 
 ### Recommended implementation order
 
@@ -390,6 +390,7 @@ Progress below reflects the current repository implementation. A passing test/bu
 3. Add bulk enqueue/import workflows beyond public Spotify playlists, starting with album and artist top-N flows.
 4. Add SSE/activity and library list/delete endpoints, followed by the minimal UI that exposes Search, Activity, Library, Analytics, and Settings. ✅ Implemented.
 5. Prioritize security, configuration, and deployment packaging needed for the chosen target; defer secondary features until the core workflow is dependable.
+6. Finish the M8 UI slice before deployment verification: single localization layer (English default, Spanish selectable), code-based API messages, `ui.*` interface preferences (language, font size, motion, contrast, compact layout), auth-screen correctness, and accessibility/mobile/edge-state polish. Then verify certificate/proxy behavior and the final TrueNAS deployment.
 
 ### Completed slice: duplicate-safe library admission (M3/M6)
 

@@ -476,11 +476,65 @@ Constraints:
 Tests cover rating CRUD/validation, unique target updates, album grouping, completeness, genre
 parsing/fallback, metadata refresh, API authorization, and UI/API smoke coverage.
 
+## 14.1 Planned slice: localization, auth-screen correctness, and UI language options
+
+### Todos
+
+- **Auth screen must reflect the real account state.** On load the UI calls `GET /api/auth/status`
+  and must show the first-run registration form only when `setupComplete` is `false`, and the
+  login form when an account already exists. A failed registration attempt against an initialized
+  instance must resolve to the login form. Add explicit frontend/API coverage for this branch.
+- **Smoke tests must not touch a working instance.** Container/API smoke tests must use a
+  disposable config directory (fresh database and keys) and must never create an account against
+  the owner's persistent instance. Document the reset step (`podman rm -f` + wipe `/config`).
+- **Unify language.** Today the static UI markup and `app.js` are English while most API `msg`
+  strings, some toasts, and a few hints are Spanish. All user-facing text must go through one
+  localization layer with a single default language.
+- **Language selection.** Add an interface language control (English / Español) in Settings,
+  persisted like the theme: instant `localStorage` cache, then authoritative server preference,
+  `<html lang>` updated at runtime, and no page reload required.
+
+### Design
+
+1. **Frontend dictionaries (no build step).** Add `wwwroot/locales/en.js` and
+   `wwwroot/locales/es.js`, each exposing a flat `key -> string` map on a global such as
+   `window.MusicSyncLocales`. `app.js` loads the selected dictionary and applies it to the DOM
+   using `data-i18n` (text), `data-i18n-placeholder`, `data-i18n-aria-label`, and
+   `data-i18n-title` attributes, plus `t(key, params)` for dynamically built strings. Missing keys
+   fall back to the default language and are reported once in the console during development.
+2. **Backend messages become code-based.** Extend `ApiResponse<T>` to carry a stable `code`
+   (and optional `params`) alongside `msg`; keep `msg` as a localized fallback for non-UI clients.
+   The frontend maps `code -> localized text`, so API errors follow the selected UI language
+   without the backend needing to know the preference. This makes messages single-sourced and
+   testable, and keeps the existing `{status, msg, data}` envelope backward compatible.
+3. **Preference storage.** Extend the planned `ui.*` preference record with `ui.language`
+   (`en` | `es`, allowlisted, default to be decided below). Preferences are non-secret, stored in
+   SQLite via `GET/PUT /api/settings/preferences`, mirrored in `localStorage` for flash-free
+   startup, and never exposed through or able to influence filesystem, provider, credential, or
+   worker safety settings.
+4. **Rendering rules.** Numbers, dates, and the existing `—` placeholder stay locale-neutral or
+   are formatted through `Intl` built-ins. Theme, font size, reduced motion, high contrast, and
+   compact layout remain independent of language so a user can combine any language with any
+   accessibility preset.
+5. **Accept-Language bridge for direct API use.** UI requests may also send `Accept-Language` so
+   API clients and the built-in UI agree; the stored preference is still authoritative for the UI.
+
+### Tests
+
+- Dictionary key parity between `en` and `es` (a missing key fails the test).
+- Auth-screen branch: registration when `setupComplete=false`, login when `true`.
+- Preference validation: unknown language rejected; defaults applied; persistence round-trip.
+- `<html lang>` reflects the selected language and survives reload.
+- API `code -> message` mapping covers all success and failure codes actually returned.
+
 ## 15. Open questions (ask the owner before assuming)
 
 - The host config folder `/mnt/tank/Servidores/musicsync` still has to be created on the NAS before the container can persist its database and keys.
 - The first GHCR publication must be made public, or registry credentials must be configured in TrueNAS.
 - NAS deployment and upgrade persistence still require live verification.
+- Localization: which language is the default before a user chooses one — English (matches the
+  current UI markup, tests, and docs) or Spanish (matches the current API messages and the
+  owner's deployment)? The other language remains selectable in Settings.
 
 Owner decisions already recorded:
 

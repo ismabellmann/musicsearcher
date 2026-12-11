@@ -90,15 +90,15 @@ tests/
 | Area | Status |
 |---|---|
 | Core project and domain foundations | ✅ Implemented |
-| SQLite persistence and entity model (EF Core migrations, artist credits) | 🚧 In progress |
-| Background worker and acquisition flow | 🚧 In progress (single-track pipeline with automatic retries; candidate review; recovery on restart) |
-| Candidate matching and scoring | 🚧 In progress (scorer implemented; candidate selection pending) |
+| SQLite persistence and entity model (EF Core migrations, artist credits) | ✅ Implemented |
+| Background worker and acquisition flow | ✅ Implemented (retries, candidate review, recovery, cancellation, album paths) |
+| Candidate matching and scoring | ✅ Implemented (ranked candidates, review, approval, duplicate protection) |
 | MusicBrainz, ListenBrainz, and Spotify parsing | ✅ Implemented with tests |
-| Search and playlist API integration | 🚧 In progress |
-| Playlist imports and track mapping | 🚧 In progress (public preview and enqueue workflow) |
-| Realtime progress and library endpoints | ⏳ Planned |
-| Analytics and container packaging | ⏳ Planned |
-| Web UI | ⏳ Planned |
+| Search and playlist API integration | ✅ Implemented |
+| Playlist, album, artist, and YouTube workflows | ✅ Implemented |
+| Realtime progress and library endpoints | ✅ Implemented (SSE, album view, ratings, metadata refresh) |
+| Analytics and container packaging | 🚧 In progress (final GHCR/TrueNAS verification pending) |
+| Web UI | 🚧 In progress (dependency-free UI; final accessibility/mobile polish pending) |
 
 ## Configuration
 
